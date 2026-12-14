@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { requireShortcutSession } from '@/lib/shortcutAuth'
 import { logAudit } from '@/lib/audit'
+import { recipientsPerRun } from '@/lib/constants'
 
 // GET /api/shortcut/:token — the Shortcut's very first action ("Get
-// Contents of URL"). Returns one chunk of recipients (campaign.chunk_size at
-// a time — see docs/APPLE_SHORTCUTS.md for why chunking instead of one
-// giant fetch) as plain JSON the Shortcut loops over with "Repeat with Each."
+// Contents of URL"). Returns the recipients for this run: the whole list when
+// the campaign is set to send to everyone in one tap (the default), or a
+// smaller batch if the sender chose batches (see docs/APPLE_SHORTCUTS.md) as plain JSON the Shortcut loops over with "Repeat with Each."
 //
 // Every recipient returned here is atomically flipped from 'pending' to
 // 'claimed' so a second concurrent fetch (e.g. the user double-tapping
@@ -47,7 +48,7 @@ export async function GET(request: Request, { params }: { params: { token: strin
     .eq('campaign_id', campaign.id)
     .eq('status', 'pending')
     .order('sequence_index')
-    .limit(campaign.chunk_size)
+    .limit(recipientsPerRun(campaign.chunk_size))
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 

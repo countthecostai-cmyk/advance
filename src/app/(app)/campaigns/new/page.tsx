@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import type { ContactWithGroups, ContactGroup } from '@/lib/types/database.types'
 import { personalizeMessage } from '@/lib/personalization'
-import { PERSONALIZATION_TOKENS } from '@/lib/constants'
+import { DEFAULT_RATE_LIMIT_SECONDS, PERSONALIZATION_TOKENS, SEND_ALL_CHUNK_SIZE } from '@/lib/constants'
 import { formatPhoneForDisplay } from '@/lib/phone'
 import { CheckIcon } from '@/components/ui/Icons'
 
@@ -30,7 +30,8 @@ export default function NewCampaignPage() {
   const [isTestMode, setIsTestMode] = useState(false)
   const [scheduledAt, setScheduledAt] = useState('')
   const [includeFooter, setIncludeFooter] = useState(true)
-  const [rateLimitSeconds, setRateLimitSeconds] = useState(2)
+  const [rateLimitSeconds, setRateLimitSeconds] = useState(DEFAULT_RATE_LIMIT_SECONDS)
+  const [sendAll, setSendAll] = useState(true)
   const [chunkSize, setChunkSize] = useState(20)
   const [showAdvanced, setShowAdvanced] = useState(false)
 
@@ -87,7 +88,7 @@ export default function NewCampaignPage() {
         scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
         include_opt_out_footer: includeFooter,
         rate_limit_seconds: rateLimitSeconds,
-        chunk_size: chunkSize,
+        chunk_size: sendAll ? SEND_ALL_CHUNK_SIZE : Math.min(chunkSize, SEND_ALL_CHUNK_SIZE - 1),
       }),
     })
     setCreating(false)
@@ -227,6 +228,14 @@ export default function NewCampaignPage() {
             <input type="checkbox" className="h-6 w-6 accent-brand-500" checked={includeFooter} onChange={(e) => setIncludeFooter(e.target.checked)} />
           </label>
 
+          <label className="flex items-center justify-between gap-3 border border-ink-200 bg-ink-100 p-3">
+            <span>
+              <span className="block text-sm font-medium text-ink-900">Send to everyone in one tap</span>
+              <span className="block text-xs text-ink-500">Your iPhone texts each person privately, one right after another. No group chat.</span>
+            </span>
+            <input type="checkbox" className="h-6 w-6 shrink-0 accent-brand-500" checked={sendAll} onChange={(e) => setSendAll(e.target.checked)} />
+          </label>
+
           <button onClick={() => setShowAdvanced((v) => !v)} className="mono-label text-left text-[11px] text-brand-600">
             {showAdvanced ? 'Hide' : 'Show'} advanced settings
           </button>
@@ -241,15 +250,17 @@ export default function NewCampaignPage() {
                 onChange={(e) => setRateLimitSeconds(Number(e.target.value))}
                 hint="Advisory only — Apple doesn't let us enforce this."
               />
-              <Input
-                label="Recipients per Shortcut run"
-                type="number"
-                min={1}
-                max={50}
-                value={chunkSize}
-                onChange={(e) => setChunkSize(Number(e.target.value))}
-                hint="Smaller chunks = more reliable, easier to pause."
-              />
+              {!sendAll && (
+                <Input
+                  label="People per tap"
+                  type="number"
+                  min={1}
+                  max={SEND_ALL_CHUNK_SIZE - 1}
+                  value={chunkSize}
+                  onChange={(e) => setChunkSize(Number(e.target.value))}
+                  hint="Smaller batches are easier to pause."
+                />
+              )}
             </div>
           )}
         </div>

@@ -4,9 +4,21 @@
 
 export const HARD_MAX_RECIPIENTS_PER_CAMPAIGN = 500
 export const HARD_MAX_DAILY_SEND_CAP = 1000
-export const DEFAULT_CHUNK_SIZE = 20
+// chunk_size is how many people one run of the Shortcut texts. The database
+// allows 1-50; the top value, 50, means "everyone": the Shortcut gets the
+// whole list (up to ONE_TAP_SEND_LIMIT) and texts each person privately, one
+// after another, from a single tap. Smaller values keep the old batches for
+// anyone whose phone stops partway through a long run.
 export const MAX_CHUNK_SIZE = 50
-export const DEFAULT_RATE_LIMIT_SECONDS = 2
+export const SEND_ALL_CHUNK_SIZE = MAX_CHUNK_SIZE
+export const DEFAULT_CHUNK_SIZE = SEND_ALL_CHUNK_SIZE
+export const ONE_TAP_SEND_LIMIT = HARD_MAX_RECIPIENTS_PER_CAMPAIGN
+export const DEFAULT_RATE_LIMIT_SECONDS = 1
+
+// How many recipients one Shortcut run receives for a campaign's chunk_size.
+export function recipientsPerRun(chunkSize: number): number {
+  return chunkSize >= SEND_ALL_CHUNK_SIZE ? ONE_TAP_SEND_LIMIT : Math.max(1, chunkSize)
+}
 export const SHORTCUT_SESSION_TTL_HOURS = 6
 export const CAMPAIGN_NAME_MAX_LENGTH = 120
 export const MESSAGE_TEMPLATE_MAX_LENGTH = 1000

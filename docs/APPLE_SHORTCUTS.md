@@ -50,8 +50,9 @@ reports (August 2026):
 - **There is no documented per-run recipient limit**, but real-world reports
   describe occasional undocumented friction in the high tens of contacts in
   a single run (one user hit an error mentioning a 19-contact restriction).
-  Advance defaults to a **chunk size of 20 recipients per Shortcut run** for
-  exactly this reason — see "Why chunking" below.
+  Advance sends the **whole list (up to 500) in one Shortcut run by
+  default**, each person as a separate private text; batches are optional.
+  See "One tap, whole list" below.
 
 ## What Advance deliberately does NOT do
 
@@ -69,11 +70,22 @@ reports (August 2026):
   "SMS gateway." Every message physically originates from the Messages app
   on the user's own iPhone, under the user's own Apple ID / phone number.
 
-## Why chunking, not one giant fetch
+## One tap, whole list (Dec 2026)
 
-The Shortcut fetches recipients from `GET /api/shortcut/:token`, which
-returns **up to `campaign.chunk_size` pending recipients at a time**
-(default 20), not the whole campaign. Reasons:
+`campaign.chunk_size` of 50 (the database maximum, and the default) means
+"everyone": `GET /api/shortcut/:token` returns every pending recipient, up to
+`ONE_TAP_SEND_LIMIT` (500), so one tap texts the whole list. The Shortcut
+loops **Send Message** once per person, so each text is private (no group
+chat) and comes from the user's own number. The Shortcut send and the scheduled
+send were tested on a real iPhone before this change; the Shortcut itself
+did not change, only how many recipients the server hands it per run.
+Pause/Stop and "Continue in Apple Messages (N left)" still work as below.
+A chunk_size under 50 keeps the older batch behaviour.
+
+## Batches (optional)
+
+With a chunk_size under 50, the Shortcut gets **up to `campaign.chunk_size`
+pending recipients at a time**. Reasons someone might choose that:
 
 1. **Reliability.** Reports of Shortcuts misbehaving on longer in-memory
    lists (see the 19-contact anecdote above) make smaller, resumable batches
