@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { createServerSupabase, createServiceRoleSupabase } from '@/lib/supabase/server'
 import { validateAndNormalizePhone } from '@/lib/phone'
 import { z } from 'zod'
+import { clientIpHash, recordSignup, signupBlocked } from '@/lib/signupLimit'
 
 // POST /api/auth/start — the entire "sign up" flow in one call, with nothing
 // to type first. There's no email and no password, so there's nothing for
@@ -66,6 +67,11 @@ export async function POST(request: NextRequest) {
 
   const admin = createServiceRoleSupabase()
 
+  // Cap how many accounts one network (and the whole app) can make per hour.
+  const ipHash = clientIpHash(request)
+  const blocked = await signupBlocked(admin, ipHash)
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 429 })
+
   // Internal-only identifier — never emailed, never shown to the person.
   const internalEmail = `${randomUUID()}@users.advance.internal`
   const internalPassword = randomBytes(24).toString('base64url')
@@ -80,6 +86,8 @@ export async function POST(request: NextRequest) {
   if (createError || !created.user) {
     return NextResponse.json({ error: createError?.message || 'Could not create account' }, { status: 500 })
   }
+
+  await recordSignup(admin, created.user.id, ipHash)
 
   // The on_auth_user_created trigger already inserted a profiles row, but
   // its display_name fallback (coalesce to the email's local part) was

@@ -1,5 +1,5 @@
 import { createServerSupabase, createServiceRoleSupabase } from '@/lib/supabase/server'
-import { verifyInviteToken } from '@/lib/tokens'
+import { checkInviteToken } from '@/lib/tokens'
 import { getTerminology } from '@/lib/terminology'
 import { JoinInvite } from './JoinInvite'
 
@@ -10,7 +10,9 @@ export const dynamic = 'force-dynamic'
 // or not the person already has an Advance account: if they don't, joining
 // creates one (same no-password flow as /signup).
 export default async function JoinPage({ params }: { params: { token: string } }) {
-  const invite = verifyInviteToken(params.token)
+  const check = checkInviteToken(params.token)
+  const invite = check.ok ? check.invite : null
+  const expired = !check.ok && check.reason === 'expired'
 
   let orgName: string | null = null
   let groupName: string | null = null
@@ -49,9 +51,13 @@ export default async function JoinPage({ params }: { params: { token: string } }
       {!orgName ? (
         <div className="text-center">
           <p className="mono-label mb-2 text-[10.5px] text-brand-600">Invite</p>
-          <h1 className="font-display mb-2 text-3xl font-bold uppercase text-ink-900">Link not valid</h1>
+          <h1 className="font-display mb-2 text-3xl font-bold uppercase text-ink-900">
+            {expired ? 'Link expired' : 'Link not valid'}
+          </h1>
           <p className="text-sm text-ink-500">
-            This invite link isn&apos;t working. Ask the person who sent it for a new one.
+            {expired
+              ? 'Invite links last 30 days. Ask the person who sent it for a new one.'
+              : 'This invite link isn’t working. Ask the person who sent it for a new one.'}
           </p>
         </div>
       ) : (

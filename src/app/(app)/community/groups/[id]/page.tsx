@@ -7,6 +7,7 @@ import { getTerminology } from '@/lib/terminology'
 import { JoinButton } from './JoinButton'
 import { InviteCard } from './InviteCard'
 import { LeaveOrReport } from './LeaveOrReport'
+import { MemberActions } from './MemberActions'
 
 export default async function CommunityGroupDetailPage({ params }: { params: { id: string } }) {
   const supabase = createServerSupabase()
@@ -27,6 +28,13 @@ export default async function CommunityGroupDetailPage({ params }: { params: { i
 
   const isMember = members?.some((m) => m.user_id === user.id)
   const isLeader = members?.some((m) => m.user_id === user.id && m.role === 'leader')
+  const { data: orgRole } = await supabase
+    .from('organization_members')
+    .select('role')
+    .eq('organization_id', group.organization_id)
+    .eq('user_id', user.id)
+    .maybeSingle()
+  const isOrgAdmin = orgRole?.role === 'admin'
 
   const nowIso = new Date().toISOString()
   const [{ data: upcoming }, { data: past }] = await Promise.all([
@@ -117,10 +125,24 @@ export default async function CommunityGroupDetailPage({ params }: { params: { i
       <Card className="mb-4 divide-y divide-ink-100 p-0">
         {(members ?? []).map((m) => {
           const profile = m.profiles as unknown as { display_name: string | null }
+          const name = profile?.display_name ?? 'Someone'
+          const isMe = m.user_id === user.id
+          const canRemove = !isMe && (isOrgAdmin || (!!isLeader && m.role !== 'leader'))
           return (
-            <div key={m.user_id} className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm text-ink-900">{profile?.display_name ?? 'Someone'}</span>
-              <span className="text-xs text-ink-400">{m.role === 'leader' ? t.leaderNoun : t.memberNoun}</span>
+            <div key={m.user_id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm text-ink-900">{name}</p>
+                <p className="text-xs text-ink-400">{m.role === 'leader' ? t.leaderNoun : t.memberNoun}</p>
+              </div>
+              {!isMe && (
+                <MemberActions
+                  groupId={params.id}
+                  groupName={group.name}
+                  memberId={m.user_id}
+                  memberName={name}
+                  canRemove={canRemove}
+                />
+              )}
             </div>
           )
         })}

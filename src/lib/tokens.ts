@@ -132,32 +132,52 @@ export function hashContactsImportToken(token: string): string {
 // Group invite links
 //
 // A leader shares /join/<token>; anyone who opens it can join that
-// organization (and group) as a regular member. Stateless and long-lived so
-// a link pasted in a group chat keeps working. Signed with the shortcut
+// organization (and group) as a regular member. Signed with the shortcut
 // secret but under an "invite:" prefix, so an invite signature can never be
 // replayed as any other kind of token (and vice versa).
+//
+// Links expire INVITE_TTL_DAYS after they're made, so a link that leaks or
+// sits in an old group chat stops letting strangers in. Links made before
+// expiry existed carry no `exp`; they keep working until LEGACY_INVITE_CUTOFF
+// so leaders have time to share a fresh one.
 // -----------------------------------------------------------------------
+
+export const INVITE_TTL_DAYS = 30
+const LEGACY_INVITE_CUTOFF = Date.UTC(2027, 0, 15) / 1000 // Jan 15, 2027
 
 export interface InviteTokenPayload {
   o: string // organization id
   g?: string // group id (optional: org-wide invite when absent)
+  exp?: number // unix seconds; absent only on links made before expiry existed
 }
 
-export function createInviteToken(payload: InviteTokenPayload): string {
+export function createInviteToken(payload: Omit<InviteTokenPayload, 'exp'>): string {
   const secret = requireEnv('SHORTCUT_TOKEN_SECRET')
-  const encoded = base64urlJson(payload)
+  const exp = Math.floor(Date.now() / 1000) + INVITE_TTL_DAYS * 24 * 60 * 60
+  const encoded = base64urlJson({ ...payload, exp })
   return `${encoded}.${sign(`invite:${encoded}`, secret)}`
 }
 
-export function verifyInviteToken(token: string): InviteTokenPayload | null {
+export type InviteCheck =
+  | { ok: true; invite: InviteTokenPayload }
+  | { ok: false; reason: 'invalid' | 'expired' }
+
+export function checkInviteToken(token: string): InviteCheck {
   const secret = requireEnv('SHORTCUT_TOKEN_SECRET')
   const parts = token.split('.')
   const [encoded, signature] = parts
-  if (parts.length !== 2 || !encoded || !signature) return null
-  if (!safeEqual(signature, sign(`invite:${encoded}`, secret))) return null
+  if (parts.length !== 2 || !encoded || !signature) return { ok: false, reason: 'invalid' }
+  if (!safeEqual(signature, sign(`invite:${encoded}`, secret))) return { ok: false, reason: 'invalid' }
   const payload = parseBase64urlJson<InviteTokenPayload>(encoded)
-  if (!payload || typeof payload.o !== 'string') return null
-  return payload
+  if (!payload || typeof payload.o !== 'string') return { ok: false, reason: 'invalid' }
+  const expiresAt = typeof payload.exp === 'number' ? payload.exp : LEGACY_INVITE_CUTOFF
+  if (expiresAt < Math.floor(Date.now() / 1000)) return { ok: false, reason: 'expired' }
+  return { ok: true, invite: payload }
+}
+
+export function verifyInviteToken(token: string): InviteTokenPayload | null {
+  const result = checkInviteToken(token)
+  return result.ok ? result.invite : null
 }
 
 function requireEnv(name: string): string {

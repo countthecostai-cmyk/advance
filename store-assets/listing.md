@@ -71,11 +71,13 @@ What the app does on the device (beyond showing web content):
 - Works without a connection: if the phone is offline, a built-in screen
   says so and reloads by itself when the connection returns.
 
-Groups: people only join a group by invite. From the group's page, anyone
-can leave it or tap "Report a concern about this group" to report the group
-or anyone or anything in it, and the Terms
-(Settings → About → Terms of Use) prohibit objectionable content. Reports go to
-countthecostai@gmail.com and are handled within 24 hours.
+Groups: people only join a group by invite, and invite links expire after
+30 days. In a group's member list, anyone can tap "Report" next to a member,
+and the group's leader can tap "Remove" to take them out of the group at
+once. At the bottom of the group's page, anyone can leave it or tap "Report
+a concern about this group". The Terms (Settings → About → Terms of Use)
+prohibit objectionable content. Reports go to countthecostai@gmail.com and
+are handled within 24 hours.
 
 Account deletion: Settings → "Delete my account" permanently erases the
 account and its data right away. Privacy Policy, Terms and Support are
@@ -87,8 +89,9 @@ To try it:
 3. Advance tab → New advance → pick that contact → turn on "Send only to
    your own number first" (Test Mode), so only the user's own number is
    messaged.
-4. Groups tab → create or open a group → Leave or "Report a concern about this group"
-   at the bottom.
+4. Groups tab → create a group (you are its leader) → each member row has
+   Report (and Remove, for the leader); Leave and "Report a concern about
+   this group" are at the bottom.
 
 Recipients are people the user added themselves, and anyone can reply STOP
 to opt out, which Advance enforces on every later send.
