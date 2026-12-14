@@ -60,7 +60,7 @@ export function InviteCard({ groupId, groupName }: { groupId: string; groupName:
     <Card className="mb-4">
       <p className="mono-label mb-2 text-[10.5px] text-brand-600">Invite people</p>
       <p className="mb-3 text-sm text-ink-600">
-        Send this link to anyone you want in {groupName}. They tap it, add their name, and they&apos;re in — no password.
+        Send this link to anyone you want in {groupName}. They tap it, add their name, and they&apos;re in — no password. Each link works for 30 days.
       </p>
       <div className="flex gap-2">
         <Button size="sm" fullWidth onClick={share} loading={loading}>

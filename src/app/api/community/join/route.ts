@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireUser, jsonError } from '@/lib/apiAuth'
 import { createServiceRoleSupabase } from '@/lib/supabase/server'
-import { verifyInviteToken } from '@/lib/tokens'
+import { checkInviteToken } from '@/lib/tokens'
 import { logAudit } from '@/lib/audit'
 
 const bodySchema = z.object({ token: z.string().min(10).max(500) })
@@ -18,8 +18,16 @@ export async function POST(request: NextRequest) {
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return jsonError('Invalid invite link')
-  const invite = verifyInviteToken(parsed.data.token)
-  if (!invite) return jsonError('This invite link is not valid', 400)
+  const check = checkInviteToken(parsed.data.token)
+  if (!check.ok) {
+    return jsonError(
+      check.reason === 'expired'
+        ? 'This invite link has expired. Ask the person who sent it for a new one.'
+        : 'This invite link is not valid',
+      400
+    )
+  }
+  const invite = check.invite
 
   const admin = createServiceRoleSupabase()
 

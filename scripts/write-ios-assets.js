@@ -10,8 +10,8 @@
 //
 // If you have your own designed icon, save it as
 // store-assets/appstore-icon-1024.png (1024x1024, square, no transparency)
-// and it is used as-is. Otherwise a clean teal "A" on Advance's dark
-// background is drawn from code.
+// and it is used as-is. Otherwise Advance's red "A" on a near-black
+// background (the icon Andre shipped in build 2) is drawn from code.
 //
 // Existing files are left alone unless you pass --force, so a designed icon
 // you put in Xcode yourself is never overwritten.
@@ -24,8 +24,9 @@ const zlib = require('zlib')
 const ROOT = path.join(__dirname, '..')
 const FORCE = process.argv.includes('--force')
 
-const BG = [0x14, 0x17, 0x1f] // ink-900
-const FG = [0x5e, 0xea, 0xd4] // teal accent
+// Colours and shape traced from the red "A" icon in Advance's build 2.
+const BG = [0x10, 0x0a, 0x0b] // near-black
+const FG = [0xd6, 0x20, 0x30] // Advance red
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256)
@@ -66,37 +67,37 @@ function encodePng(size, raw) {
   ])
 }
 
-// Distance from point (px, py) to segment (ax, ay)-(bx, by).
-function segDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax
-  const dy = by - ay
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
-  const x = ax + t * dx - px
-  const y = ay + t * dy - py
-  return Math.sqrt(x * x + y * y)
+// The bold, flat-topped "A", on a 120-unit grid (traced from build 2's
+// icon): an outer outline with a triangular counter cut out of it.
+const A_OUTER = [
+  [52, 35], [68, 35], [85.5, 86], [72.5, 86], [69.5, 77.5],
+  [49.5, 77.5], [46.5, 86], [34, 86],
+]
+const A_COUNTER = [[59.75, 48.5], [66.5, 67.5], [53, 67.5]]
+const A_CENTER = [59.75, 60.5]
+const A_HEIGHT = 51 // units, top of the A to its feet
+
+function inPolygon(x, y, poly) {
+  let inside = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]
+    const [xj, yj] = poly[j]
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
 }
 
-// Draws an anti-aliased "A" (two legs and a crossbar) centred on a square
-// canvas. glyphFrac is the letter's height as a share of the canvas.
+// Draws the "A" centred on a square canvas. glyphFrac is the letter's height
+// as a share of the canvas. Edges are anti-aliased with 4x4 supersampling.
 function renderLetterA(size, glyphFrac) {
-  const h = size * glyphFrac
-  const w = h * 0.86
-  const stroke = h * 0.15
-  const half = stroke / 2
-  const cx = size / 2
-  const top = (size - h) / 2 + half
-  const bottom = (size + h) / 2
-  const left = cx - w / 2 + half
-  const right = cx + w / 2 - half
-  const barY = top + (bottom - top) * 0.62
-  const barT = (barY - top) / (bottom - top)
-  const barL = cx + (left - cx) * barT
-  const barR = cx + (right - cx) * barT
-
-  const minX = Math.floor(left - stroke)
-  const maxX = Math.ceil(right + stroke)
-  const minY = Math.floor(top - stroke)
-  const maxY = Math.ceil(bottom + 1)
+  const unit = (size * glyphFrac) / A_HEIGHT
+  const toUnits = (v, axis) => (v - size / 2) / unit + A_CENTER[axis]
+  const half = (A_HEIGHT / 2 + 2) * unit
+  const minX = Math.max(0, Math.floor(size / 2 - half * 1.1))
+  const maxX = Math.min(size - 1, Math.ceil(size / 2 + half * 1.1))
+  const minY = Math.max(0, Math.floor(size / 2 - half))
+  const maxY = Math.min(size - 1, Math.ceil(size / 2 + half))
+  const SS = 4
 
   const rowLen = 1 + size * 3
   const raw = Buffer.alloc(size * rowLen)
@@ -109,18 +110,17 @@ function renderLetterA(size, glyphFrac) {
       raw[p + 2] = BG[2]
     }
     if (y < minY || y > maxY) continue
-    for (let x = Math.max(0, minX); x <= Math.min(size - 1, maxX); x++) {
-      const px = x + 0.5
-      const py = y + 0.5
-      const d = Math.min(
-        segDist(px, py, cx, top, left, bottom),
-        segDist(px, py, cx, top, right, bottom),
-        segDist(px, py, barL, barY, barR, barY),
-      )
-      // Coverage from the stroke edge, then cut the legs off flat at the baseline.
-      let a = Math.max(0, Math.min(1, half - d + 0.5))
-      a *= Math.max(0, Math.min(1, bottom - py + 0.5))
-      if (a <= 0) continue
+    for (let x = minX; x <= maxX; x++) {
+      let hits = 0
+      for (let sy = 0; sy < SS; sy++) {
+        const uy = toUnits(y + (sy + 0.5) / SS, 1)
+        for (let sx = 0; sx < SS; sx++) {
+          const ux = toUnits(x + (sx + 0.5) / SS, 0)
+          if (inPolygon(ux, uy, A_OUTER) && !inPolygon(ux, uy, A_COUNTER)) hits++
+        }
+      }
+      if (!hits) continue
+      const a = hits / (SS * SS)
       const p = rowStart + 1 + x * 3
       for (let c = 0; c < 3; c++) raw[p + c] = Math.round(BG[c] + (FG[c] - BG[c]) * a)
     }
@@ -143,7 +143,7 @@ const ASSETS = 'ios/App/App/Assets.xcassets'
 const customIcon = path.join(ROOT, 'store-assets/appstore-icon-1024.png')
 
 write(`${ASSETS}/AppIcon.appiconset/AppIcon-512@2x.png`, () =>
-  fs.existsSync(customIcon) ? fs.readFileSync(customIcon) : renderLetterA(1024, 0.5),
+  fs.existsSync(customIcon) ? fs.readFileSync(customIcon) : renderLetterA(1024, A_HEIGHT / 120),
 )
 
 let splash

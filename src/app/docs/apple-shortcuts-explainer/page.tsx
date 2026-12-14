@@ -36,12 +36,12 @@ export default function AppleShortcutsExplainerPage() {
         </p>
       </Section>
 
-      <Section title="Why large advances take a few taps, not zero">
+      <Section title="One tap sends to everyone">
         <p>
-          Apple gives no way to run a Shortcut silently and unattended in the background at a time of an app&apos;s
-          choosing. Advance sends in batches (20 recipients by default) and shows “Continue in Apple
-          Messages” between batches. This is also what makes Pause and Stop work: a batch boundary is the only
-          place Advance can reliably regain control.
+          Tap Send once and the Shortcut texts everyone on the list (up to 500 people), each person privately,
+          one right after another, from your own number. Keep Shortcuts open until it finishes. If your phone
+          stops partway, Advance shows “Continue in Apple Messages” for whoever is left, and Pause still works
+          between texts. You can also choose smaller batches under advanced settings.
         </p>
       </Section>
 

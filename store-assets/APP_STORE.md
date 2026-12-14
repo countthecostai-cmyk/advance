@@ -11,11 +11,11 @@ your Apple Developer account.
   iPhone only, portrait, iOS 15+. It loads the live site
   (`server.url` in `capacitor.config.ts`), so normal updates ship through
   Vercel with no new App Store build.
-- **Icon and launch screen**: `npm run ios:assets` writes them into the
-  Xcode asset catalog (they aren't committed). Put a designed icon at
-  `store-assets/appstore-icon-1024.png` (1024×1024, no transparency) to use
-  it instead of the generated teal "A"; add `--force` to replace files
-  already there.
+- **Icon and launch screen**: `npm run ios:assets` (also run by
+  `npm run ios:sync`) draws Advance's red "A" on near-black into the Xcode
+  asset catalog, replacing what's there (the PNGs aren't committed). Put a
+  designed icon at `store-assets/appstore-icon-1024.png` (1024×1024, no
+  transparency) to use it instead.
 - **Offline screen**: `public/native-offline.html`, shown by the app
   instead of a blank screen when the site can't be reached.
 - **App-only behaviour**: native Contacts import; Safari and "Add to Home
@@ -23,7 +23,9 @@ your Apple Developer account.
   Safari so it imports into Shortcuts instead of breaking the app screen.
 - **Review basics**: Privacy Policy `/privacy`, Terms `/terms` (with a
   no-objectionable-content section), Support `/support`, in-app account
-  deletion (Settings), leave group and report a concern on every group page.
+  deletion (Settings), leave group and report a concern on every group page,
+  report or (for leaders) remove any member, invite links that expire after
+  30 days, and a per-network limit on new accounts.
 - **Listing copy and reviewer notes**: `store-assets/listing.md`.
 
 ## Building and submitting (on the Mac)
