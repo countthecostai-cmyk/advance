@@ -30,9 +30,11 @@ export default function SupportPage() {
 
       <Section title="Connecting your Contacts">
         <p>
-          Inside the app, go to Settings and tap &quot;Connect my Contacts.&quot; Advance will ask for permission to
-          read your iPhone&apos;s Contacts — only the name and phone number of people you choose to message are ever
-          sent to Advance.
+          Inside the app, go to Settings and tap &quot;Connect my Contacts.&quot; Advance first shows exactly what
+          will be uploaded, then iPhone asks for permission. If you allow it, the name and phone number of each
+          contact that has both is uploaded to your private Advance account so you can add people to your lists
+          without typing. Nothing else is read, they&apos;re never shared or sold, and no one is messaged unless you
+          send it. You can delete any contact, or your whole account, at any time.
         </p>
       </Section>
 
