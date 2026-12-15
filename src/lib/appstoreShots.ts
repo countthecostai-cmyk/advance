@@ -252,7 +252,7 @@ function shotHome() {
       text(meta, { fontFamily: 'Sans', fontSize: px(12.5), color: C.muted, marginTop: px(4) })
     )
   return frame(
-    caption('Advance', 'Text your whole group', 'Personal texts to everyone you lead, sent from your own iPhone number.'),
+    caption('Advance', 'Text your whole list', 'One tap sends everyone a personal text from your own iPhone number.'),
     phone(
       'home',
       mono('Mission status — active', { color: C.red, fontSize: px(10.5), marginTop: px(8) }),
@@ -290,7 +290,7 @@ function shotContacts() {
       marginRight: px(8),
     })
   return frame(
-    caption('Groups', 'Everyone, organized', 'Sort people into Life Groups, teams, and classes. Text one group or all of them.'),
+    caption('Groups', 'Everyone, organized', 'Sort people into members, customers, teams and classes. Text one group or all.'),
     phone(
       'contacts',
       box(
