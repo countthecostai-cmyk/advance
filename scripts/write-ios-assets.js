@@ -148,5 +148,8 @@ write(`${ASSETS}/AppIcon.appiconset/AppIcon-512@2x.png`, () =>
 
 let splash
 for (const name of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) {
-  write(`${ASSETS}/Splash.imageset/${name}`, () => (splash = splash || renderLetterA(2732, 0.09)))
+  const customSplash = path.join(ROOT, 'store-assets/splash-2732.png')
+  write(`${ASSETS}/Splash.imageset/${name}`, () =>
+    fs.existsSync(customSplash) ? fs.readFileSync(customSplash) : (splash = splash || renderLetterA(2732, 0.09)),
+  )
 }

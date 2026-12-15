@@ -9,6 +9,27 @@ const fs = require('fs')
 const path = require('path')
 const zlib = require('zlib')
 
+// Designed icon (Signal Ink, picked Dec 15, 2026): if store-assets/icons holds the
+// rendered PNGs, copy them into public/ and skip the generated teal "A".
+const DESIGNED = path.join(__dirname, '..', 'store-assets', 'icons')
+if (fs.existsSync(path.join(DESIGNED, 'icon-512.png'))) {
+  const targets = {
+    'icon-192.png': 'public/icons/icon-192.png',
+    'icon-512.png': 'public/icons/icon-512.png',
+    'icon-maskable-512.png': 'public/icons/icon-maskable-512.png',
+    'apple-touch-icon.png': 'public/apple-touch-icon.png',
+    'favicon-16.png': 'public/favicon-16.png',
+    'favicon-32.png': 'public/favicon-32.png',
+  }
+  for (const [src, dest] of Object.entries(targets)) {
+    const full = path.join(__dirname, '..', dest)
+    fs.mkdirSync(path.dirname(full), { recursive: true })
+    fs.copyFileSync(path.join(DESIGNED, src), full)
+    console.log('icon', dest)
+  }
+  process.exit(0)
+}
+
 const BG = [0x14, 0x17, 0x1f] // ink-900
 const FG = [0x5e, 0xea, 0xd4] // teal accent
 

@@ -16,3 +16,5 @@ public/apple-touch-icon.png
 # from package.json on every deploy); don't let a locally-generated one
 # show up as an untracked file.
 package-lock.json
+/public/favicon-16.png
+/public/favicon-32.png
