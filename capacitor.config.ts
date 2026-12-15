@@ -24,6 +24,19 @@ const config: CapacitorConfig = {
   },
   ios: {
     contentInset: 'always',
+    // Charcoal behind the web view, so there is never a white flash.
+    backgroundColor: '#08090a',
+  },
+  plugins: {
+    // The launch screen (Signal Ink mark) stays up until the site has
+    // painted; the site hides it. 4s is only a safety limit.
+    SplashScreen: {
+      launchShowDuration: 4000,
+      launchAutoHide: true,
+      launchFadeOutDuration: 250,
+      backgroundColor: '#08090a',
+      showSpinner: false,
+    },
   },
 }
 

@@ -83,3 +83,24 @@ textarea {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
+
+/* Loading screen (Signal Ink mark) */
+@keyframes adv-chev {
+  0%, 100% { transform: translateX(0); opacity: 1; }
+  50% { transform: translateX(22px); opacity: 0.55; }
+}
+.adv-chev { animation: adv-chev 1.1s ease-in-out infinite; transform-box: fill-box; }
+.adv-chev-2 { animation-delay: 0.15s; }
+@keyframes adv-bar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+.adv-loader-bar { animation: adv-bar 1.2s ease-in-out infinite; }
+.adv-loader-glow::before {
+  content: ''; position: absolute; inset: -18px; border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(255, 46, 62, 0.35), transparent);
+  filter: blur(6px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .adv-chev, .adv-loader-bar { animation: none; }
+}

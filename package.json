@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@capacitor-community/contacts": "^8.0.0",
+    "@capacitor/splash-screen": "^8.0.2",
     "@supabase/ssr": "^0.12.5",
     "@supabase/supabase-js": "^2.112.4",
     "clsx": "^2.1.1",

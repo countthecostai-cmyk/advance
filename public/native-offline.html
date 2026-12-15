@@ -12,17 +12,15 @@
 -->
 <style>
   :root { color-scheme: dark; }
-  html, body { margin: 0; height: 100%; background: #000; color: #fff;
+  html, body { margin: 0; height: 100%; background: #08090a; color: #fff;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
   main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 14px; text-align: center;
     padding: calc(24px + env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom)); }
-  .mark { width: 64px; height: 64px; border-radius: 16px; background: #14171f;
-    display: flex; align-items: center; justify-content: center;
-    color: #5eead4; font-size: 34px; font-weight: 700; }
+  .mark { width: 72px; height: 72px; }
   h1 { margin: 6px 0 0; font-size: 20px; font-weight: 600; }
   p { margin: 0; max-width: 290px; font-size: 15px; line-height: 1.45; color: #a3a9b6; }
-  button { margin-top: 8px; border: 0; border-radius: 12px; background: #5eead4; color: #0b1215;
+  button { margin-top: 8px; border: 0; border-radius: 12px; background: #ff2e3e; color: #fff;
     font: inherit; font-size: 16px; font-weight: 600; padding: 13px 28px; }
   button:active { opacity: .8; }
   .small { font-size: 13px; color: #6b7280; }
@@ -30,7 +28,7 @@
 </head>
 <body>
 <main>
-  <div class="mark" aria-hidden="true">A</div>
+  <svg class="mark" viewBox="200 224 624 614" aria-hidden="true"><defs><linearGradient id="r" gradientUnits="userSpaceOnUse" x1="0" y1="236" x2="0" y2="826"><stop offset="0" stop-color="#FF4C5A"/><stop offset="1" stop-color="#C9102A"/></linearGradient></defs><g fill="url(#r)"><rect x="212" y="236" width="600" height="460" rx="160"/><path d="M306 600 Q300 760 244 826 Q392 800 480 680 Z"/></g><g fill="none" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"><polyline points="402,372 516,466 402,560" stroke="#fff"/><polyline points="548,372 662,466 548,560" stroke="#FFC2C8"/></g></svg>
   <h1>Can't reach Advance</h1>
   <p>Check that you have Wi-Fi or cellular data. Advance will reload by itself once you're back online.</p>
   <button id="retry" type="button">Try again</button>
@@ -43,6 +41,7 @@
     status.textContent = 'Connecting…'
     window.location.replace(APP_URL)
   }
+  try { window.Capacitor.Plugins.SplashScreen.hide() } catch (e) {}
   document.getElementById('retry').addEventListener('click', retry)
   window.addEventListener('online', retry)
 </script>
