@@ -33,7 +33,7 @@ export default function CommunityOnboardingPage() {
         setLoading(false)
         return
       }
-      window.location.replace('/community')
+      window.location.replace('/community/groups/new')
     } catch (e) {
       setError('No connection. Check your signal and try again.')
       reportActionFailure('org.create', 0, e)

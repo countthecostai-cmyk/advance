@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Textarea } from '@/components/ui/Input'
 import { PhoneStatus } from '@/components/schedule/PhoneStatus'
@@ -98,14 +98,12 @@ export default function ScheduledPage() {
       </button>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold uppercase tracking-wide text-ink-900">Scheduled</h1>
-        <Link href="/schedule">
-          <Button size="sm">Schedule a text</Button>
-        </Link>
+        <ButtonLink href="/schedule" size="sm">
+          Schedule a text
+        </ButtonLink>
       </div>
 
-      {justSaved && items && items.length > 0 && (
-        <p className="mb-3 text-sm text-emerald-400">Scheduled. It’s on the list below.</p>
-      )}
+      {justSaved && items && items.length > 0 && <p className="mb-3 text-sm text-emerald-400">Scheduled. It’s on the list below.</p>}
 
       <PhoneStatus state={state} lastChecked={lastChecked} times={times} />
       {error && <p className="mb-3 text-sm font-medium text-red-400">{error}</p>}
@@ -148,7 +146,9 @@ export default function ScheduledPage() {
                   <>
                     <p className="text-sm font-semibold text-ink-900">{dayTimeLabel(when)}</p>
                     <p className="text-xs text-ink-400">
-                      {c.is_test_mode ? 'Test to your own phone' : `To ${c.recipient_count} ${c.recipient_count === 1 ? 'person' : 'people'}`}
+                      {c.is_test_mode
+                        ? 'Test to your own phone'
+                        : `To ${c.recipient_count} ${c.recipient_count === 1 ? 'person' : 'people'}`}
                       {overdue
                         ? ' · waiting for your iPhone to check'
                         : sendsAt && Math.abs(sendsAt.getTime() - when.getTime()) > 60_000

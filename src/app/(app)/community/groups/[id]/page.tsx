@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { createServerSupabase, createServiceRoleSupabase } from '@/lib/supabase/server'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { getTerminology } from '@/lib/terminology'
 import { JoinButton } from './JoinButton'
@@ -92,9 +92,9 @@ export default async function CommunityGroupDetailPage({ params }: { params: { i
         <div className="flex shrink-0 flex-col gap-2">
           {!isMember && <JoinButton groupId={params.id} label={`Join ${t.groupNoun.toLowerCase()}`} />}
           {isLeader && (
-            <Link href={`/community/groups/${params.id}/events/new`}>
-              <Button size="sm">New {t.eventNoun.toLowerCase()}</Button>
-            </Link>
+            <ButtonLink href={`/community/groups/${params.id}/events/new`} size="sm">
+              New {t.eventNoun.toLowerCase()}
+            </ButtonLink>
           )}
         </div>
       </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { ButtonHTMLAttributes, forwardRef } from 'react'
+import Link from 'next/link'
 import clsx from 'clsx'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
@@ -27,6 +28,41 @@ const sizeClasses: Record<Size, string> = {
   lg: 'h-14 px-6 text-[13px]',
   md: 'h-12 px-5 text-[12.5px]',
   sm: 'h-10 px-4 text-[12px]',
+}
+
+// A link that looks like a button. Use this instead of <Link><Button/></Link>:
+// a button inside a link is invalid HTML, and some web views (the iPhone app)
+// may not follow the tap.
+export function ButtonLink({
+  href,
+  variant = 'primary',
+  size = 'lg',
+  fullWidth,
+  className,
+  children,
+}: {
+  href: string
+  variant?: Variant
+  size?: Size
+  fullWidth?: boolean
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <Link
+      href={href}
+      className={clsx(
+        'inline-flex items-center justify-center gap-2 font-bold uppercase tracking-wider transition active:scale-[0.98]',
+        'tap-target select-none',
+        variantClasses[variant],
+        sizeClasses[size],
+        fullWidth && 'w-full',
+        className
+      )}
+    >
+      {children}
+    </Link>
+  )
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { Card } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { AdvanceIcon } from '@/components/ui/Icons'
 import { Notifications } from '@/components/home/Notifications'
@@ -13,19 +13,20 @@ export default async function HomePage() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const [{ count: contactCount }, { data: profile }, { data: activeCampaigns }, { data: recentCampaigns }, { data: nextScheduled }] = await Promise.all([
-    supabase.from('contacts').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).eq('opted_out', false),
-    supabase.from('profiles').select('*').eq('id', user!.id).single(),
-    supabase.from('campaigns').select('*').eq('user_id', user!.id).in('status', ['queued', 'sending', 'paused']),
-    supabase.from('campaigns').select('*').eq('user_id', user!.id).order('created_at', { ascending: false }).limit(3),
-    supabase
-      .from('campaigns')
-      .select('id, scheduled_at')
-      .eq('user_id', user!.id)
-      .eq('status', 'ready')
-      .not('scheduled_at', 'is', null)
-      .order('scheduled_at', { ascending: true }),
-  ])
+  const [{ count: contactCount }, { data: profile }, { data: activeCampaigns }, { data: recentCampaigns }, { data: nextScheduled }] =
+    await Promise.all([
+      supabase.from('contacts').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).eq('opted_out', false),
+      supabase.from('profiles').select('*').eq('id', user!.id).single(),
+      supabase.from('campaigns').select('*').eq('user_id', user!.id).in('status', ['queued', 'sending', 'paused']),
+      supabase.from('campaigns').select('*').eq('user_id', user!.id).order('created_at', { ascending: false }).limit(3),
+      supabase
+        .from('campaigns')
+        .select('id, scheduled_at')
+        .eq('user_id', user!.id)
+        .eq('status', 'ready')
+        .not('scheduled_at', 'is', null)
+        .order('scheduled_at', { ascending: true }),
+    ])
 
   const { data: reminders } = await untyped(supabase)
     .from('notifications')
@@ -38,9 +39,7 @@ export default async function HomePage() {
   return (
     <div className="px-4 pt-4">
       <p className="mono-label text-[10px] text-brand-600">Mission status — active</p>
-      <h1 className="font-display mt-0.5 text-3xl font-bold uppercase tracking-wide text-ink-900">
-        {profile?.display_name || 'Welcome'}
-      </h1>
+      <h1 className="font-display mt-0.5 text-3xl font-bold uppercase tracking-wide text-ink-900">{profile?.display_name || 'Welcome'}</h1>
       <p className="mb-4 mt-1 text-sm text-ink-400">Messages send from your own iPhone number via Apple Messages.</p>
 
       <Notifications items={reminders ?? []} />
@@ -60,28 +59,22 @@ export default async function HomePage() {
         </Link>
       </div>
 
-      <Link href="/schedule" className="mb-3 block">
-        <Button fullWidth size="lg" className="gap-2">
-          <AdvanceIcon className="h-4 w-4" />
-          Schedule a text
-        </Button>
-      </Link>
+      <ButtonLink href="/schedule" fullWidth size="lg" className="gap-2 mb-3">
+        <AdvanceIcon className="h-4 w-4" />
+        Schedule a text
+      </ButtonLink>
       <Link href="/scheduled" className="cut-corner mb-3 flex items-center justify-between border border-ink-200 bg-ink-100 px-4 py-3">
         <span className="text-sm font-semibold text-ink-900">Scheduled texts</span>
         <span className="text-sm text-ink-400">{nextScheduled?.length ? `${nextScheduled.length} coming up` : 'None yet'}</span>
       </Link>
 
       <div className="mb-5 flex gap-3">
-        <Link href="/campaigns/new" className="flex-1">
-          <Button fullWidth className="gap-2">
-            Send now
-          </Button>
-        </Link>
-        <Link href="/contacts" className="flex-1">
-          <Button fullWidth variant="secondary">
-            Add contact
-          </Button>
-        </Link>
+        <ButtonLink href="/campaigns/new" fullWidth className="gap-2 flex-1">
+          Send now
+        </ButtonLink>
+        <ButtonLink href="/contacts" fullWidth variant="secondary" className="flex-1">
+          Add contact
+        </ButtonLink>
       </div>
 
       {recentCampaigns && recentCampaigns.length > 0 && (

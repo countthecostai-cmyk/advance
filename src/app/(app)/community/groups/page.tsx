@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabase/server'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { getTerminology } from '@/lib/terminology'
 
@@ -20,7 +20,10 @@ export default async function CommunityGroupsPage() {
     .maybeSingle()
   if (!membership) redirect('/community/onboarding')
 
-  const org = membership.organizations as unknown as { name: string; vertical: string }
+  const org = membership.organizations as unknown as {
+    name: string
+    vertical: string
+  }
   const t = getTerminology(org.vertical)
 
   const { data: groups } = await supabase
@@ -34,9 +37,9 @@ export default async function CommunityGroupsPage() {
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-ink-900">{t.groupNounPlural}</h1>
         {membership.role !== 'member' && (
-          <Link href="/community/groups/new">
-            <Button size="sm">New</Button>
-          </Link>
+          <ButtonLink href="/community/groups/new" size="sm">
+            New
+          </ButtonLink>
         )}
       </div>
 
@@ -45,6 +48,13 @@ export default async function CommunityGroupsPage() {
           icon="👪"
           title={`No ${t.groupNounPlural.toLowerCase()} yet`}
           description={`Create your first ${t.groupNoun.toLowerCase()} to get started.`}
+          action={
+            membership.role !== 'member' ? (
+              <ButtonLink href="/community/groups/new" size="md">
+                Create your first {t.groupNoun.toLowerCase()}
+              </ButtonLink>
+            ) : undefined
+          }
         />
       ) : (
         <div className="flex flex-col gap-2">

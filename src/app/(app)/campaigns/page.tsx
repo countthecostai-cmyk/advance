@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { PlusIcon } from '@/components/ui/Icons'
 import type { Campaign, CampaignStatus } from '@/lib/types/database.types'
@@ -51,20 +51,16 @@ export default function CampaignsPage() {
           title="No advances yet"
           description="Create your first advance to start sending through Apple Messages."
           action={
-            <Link href="/campaigns/new">
-              <Button size="sm">New advance</Button>
-            </Link>
+            <ButtonLink href="/campaigns/new" size="sm">
+              New advance
+            </ButtonLink>
           }
         />
       )}
 
       <div className="flex flex-col gap-3">
         {campaigns.map((c) => (
-          <Link
-            key={c.id}
-            href={`/campaigns/${c.id}`}
-            className="cut-corner block border border-ink-200 bg-ink-100 p-4"
-          >
+          <Link key={c.id} href={`/campaigns/${c.id}`} className="cut-corner block border border-ink-200 bg-ink-100 p-4">
             <div className="mb-1 flex items-center justify-between">
               <p className="font-semibold text-ink-900">{c.name}</p>
               <Badge tone={statusTone[c.status]}>{c.status}</Badge>

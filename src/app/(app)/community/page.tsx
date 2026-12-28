@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { Card } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { getTerminology } from '@/lib/terminology'
 import type { RsvpStatus } from '@/lib/types/database.types'
@@ -23,8 +23,18 @@ export default async function CommunityPage() {
 
   if (!membership) redirect('/community/onboarding')
 
-  const org = membership.organizations as unknown as { id: string; name: string; vertical: string }
+  const org = membership.organizations as unknown as {
+    id: string
+    name: string
+    vertical: string
+  }
   const t = getTerminology(org.vertical)
+
+  const { count: orgGroupCount } = await supabase
+    .from('groups')
+    .select('id', { count: 'exact', head: true })
+    .eq('organization_id', membership.organization_id)
+  const noGroupsYet = membership.role !== 'member' && !orgGroupCount
 
   const { data: myGroupRows } = await supabase.from('group_members').select('group_id').eq('user_id', user.id)
   const groupIds = (myGroupRows ?? []).map((g) => g.group_id)
@@ -50,22 +60,31 @@ export default async function CommunityPage() {
       <h1 className="mb-1 text-2xl font-bold text-ink-900">{org.name}</h1>
       <p className="mb-4 text-sm text-ink-400">{t.tagline}</p>
 
-      {membership.role !== 'member' && (
+      {noGroupsYet ? (
         <Card className="mb-4">
-          <p className="mb-3 text-sm font-semibold text-ink-900">Get started</p>
-          <div className="flex gap-2">
-            <Link href="/community/groups/new" className="flex-1">
-              <Button size="sm" fullWidth>
-                New {t.groupNoun.toLowerCase()}
-              </Button>
-            </Link>
-            <Link href="/community/groups" className="flex-1">
-              <Button size="sm" variant="secondary" fullWidth>
-                View {t.groupNounPlural.toLowerCase()}
-              </Button>
-            </Link>
-          </div>
+          <p className="mono-label text-[11px] text-brand-600">Next step</p>
+          <p className="mt-1 text-lg font-bold text-ink-900">Create your first {t.groupNoun.toLowerCase()}</p>
+          <p className="mb-3 mt-1 text-sm text-ink-400">
+            {org.name} is set up. Add a {t.groupNoun.toLowerCase()} to invite people and plan {t.eventNounPlural.toLowerCase()}.
+          </p>
+          <ButtonLink href="/community/groups/new" size="md" fullWidth>
+            Create your first {t.groupNoun.toLowerCase()}
+          </ButtonLink>
         </Card>
+      ) : (
+        membership.role !== 'member' && (
+          <Card className="mb-4">
+            <p className="mb-3 text-sm font-semibold text-ink-900">Get started</p>
+            <div className="flex gap-2">
+              <ButtonLink href="/community/groups/new" size="sm" fullWidth className="flex-1">
+                New {t.groupNoun.toLowerCase()}
+              </ButtonLink>
+              <ButtonLink href="/community/groups" size="sm" variant="secondary" fullWidth className="flex-1">
+                View {t.groupNounPlural.toLowerCase()}
+              </ButtonLink>
+            </div>
+          </Card>
+        )
       )}
 
       <p className="mb-2 text-sm font-semibold text-ink-900">Your upcoming {t.eventNounPlural.toLowerCase()}</p>
