@@ -55,7 +55,7 @@ export default function ScheduleTextPage() {
     if (!when) return setError('Pick when it should go out.')
     if (when.getTime() < Date.now() + 60_000) return setError('That time has already passed. Pick a later time.')
     if (who !== 'test' && count === 0) return setError(who === 'all' ? 'Add some contacts first.' : 'That list has no one in it yet.')
-    if (tooMany) return setError(`Advance sends to up to ${HARD_MAX_RECIPIENTS_PER_CAMPAIGN} people at a time. Pick a list instead.`)
+    if (tooMany) return setError('That’s more people than one text can go to. Pick a list instead.')
 
     setSaving(true)
     const res = await fetch('/api/campaigns', {

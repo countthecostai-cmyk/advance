@@ -138,7 +138,7 @@ export default function SettingsPage() {
           </div>
           <p className="mt-3 text-xs text-ink-400">
             These limits exist to keep your account&apos;s usage looking like a real person sending real texts —
-            they can&apos;t be raised from here by design. See docs/COMPLIANCE.md.
+            they can&apos;t be raised from here by design.
           </p>
         </Card>
 
