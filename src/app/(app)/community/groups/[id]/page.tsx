@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { createServerSupabase } from '@/lib/supabase/server'
+import { createServerSupabase, createServiceRoleSupabase } from '@/lib/supabase/server'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { getTerminology } from '@/lib/terminology'
@@ -27,9 +27,21 @@ export default async function CommunityGroupDetailPage({ params }: { params: { i
     .eq('group_id', params.id)
 
   // Repair a group whose creator was never added as its leader (an older bug),
-  // so they can run it instead of seeing buttons that do nothing.
+  // so they can run it instead of seeing buttons that do nothing. Only the
+  // account stored as the group's creator, and never someone who chose Leave.
   if (group.created_by === user.id && !members?.some((m) => m.user_id === user.id)) {
-    await supabase.from('group_members').insert({ group_id: params.id, user_id: user.id, role: 'leader' })
+    const { data: leftBefore } = await supabase
+      .from('audit_logs')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('action', 'community.group.left')
+      .eq('entity_id', params.id)
+      .limit(1)
+    if (!leftBefore?.length) {
+      await createServiceRoleSupabase()
+        .from('group_members')
+        .insert({ group_id: params.id, user_id: user.id, role: 'leader' })
+    }
     ;({ data: members } = await supabase
       .from('group_members')
       .select('user_id, role, profiles(id, display_name)')

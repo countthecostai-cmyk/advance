@@ -3,6 +3,7 @@ import { jsonError } from '@/lib/apiAuth'
 import { requireOrgContext } from '@/lib/community/requireOrg'
 import { createGroupSchema } from '@/lib/community/validation'
 import { logAudit } from '@/lib/audit'
+import { createServiceRoleSupabase } from '@/lib/supabase/server'
 
 export async function GET() {
   const auth = await requireOrgContext()
@@ -50,7 +51,10 @@ export async function POST(request: NextRequest) {
     .single()
   if (error || !group) return jsonError(error?.message ?? 'Could not create group', 500)
 
-  const { error: leaderError } = await supabase.from('group_members').insert({ group_id: group.id, user_id: user.id, role: 'leader' })
+  // Leader rows are written by the server only; people can't make themselves leaders.
+  const { error: leaderError } = await createServiceRoleSupabase()
+    .from('group_members')
+    .insert({ group_id: group.id, user_id: user.id, role: 'leader' })
   if (leaderError) {
     // Never leave a group behind that its creator can't run.
     await supabase.from('groups').delete().eq('id', group.id)
