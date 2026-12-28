@@ -52,6 +52,23 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   if (!parsed.success) return jsonError(parsed.error.errors[0]?.message || 'Invalid input')
 
   const update: Partial<Campaign> = { ...parsed.data }
+  // While the texts are being rewritten, hide a scheduled advance from the phone's
+  // check so it can never go out half old, half new. The time is put back after.
+  const finalScheduledAt = parsed.data.scheduled_at !== undefined ? parsed.data.scheduled_at : campaign.scheduled_at
+  const rewriting = !!parsed.data.message_template && !!finalScheduledAt
+  if (rewriting) update.scheduled_at = null
+
+  const { data: updated, error } = await supabase
+    .from('campaigns')
+    .update(update)
+    .eq('user_id', user.id)
+    .eq('id', params.id)
+    .in('status', ['ready', 'paused'])
+    .select()
+    .maybeSingle()
+
+  if (error) return jsonError(error.message, 500)
+  if (!updated) return jsonError('This advance just started sending, so it can no longer be changed.', 409)
 
   if (parsed.data.message_template) {
     const { data: recipients } = await supabase
@@ -70,19 +87,22 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     }
   }
 
-  const { data: updated, error } = await supabase
-    .from('campaigns')
-    .update(update)
-    .eq('user_id', user.id)
-    .eq('id', params.id)
-    .select()
-    .single()
+  let result = updated
+  if (rewriting) {
+    const { data: restored } = await supabase
+      .from('campaigns')
+      .update({ scheduled_at: finalScheduledAt })
+      .eq('user_id', user.id)
+      .eq('id', params.id)
+      .select()
+      .maybeSingle()
+    if (restored) result = restored
+  }
 
-  if (error) return jsonError(error.message, 500)
 
   await logAudit(supabase, { userId: user.id, actor: 'user', action: 'campaign.updated', entityType: 'campaign', entityId: params.id })
 
-  return NextResponse.json({ campaign: updated })
+  return NextResponse.json({ campaign: result })
 }
 
 export async function DELETE(_request: NextRequest, { params }: { params: { id: string } }) {

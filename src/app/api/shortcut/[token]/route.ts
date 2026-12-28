@@ -44,7 +44,7 @@ export async function GET(request: Request, { params }: { params: { token: strin
 
   const { data: pending, error } = await supabase
     .from('campaign_recipients')
-    .select('id, phone_number, first_name, last_name, personalized_message, sequence_index')
+    .select('id, contact_id, phone_number, first_name, last_name, personalized_message, sequence_index')
     .eq('campaign_id', campaign.id)
     .eq('status', 'pending')
     .order('sequence_index')
@@ -59,6 +59,30 @@ export async function GET(request: Request, { params }: { params: { token: strin
       recipients: [],
       message: 'No recipients left to send.',
     })
+  }
+
+  // Someone may have opted out after this was written (a scheduled text can wait
+  // days). Check again right before sending and skip them.
+  if (!campaign.is_test_mode) {
+    const phones = pending.map((p) => p.phone_number)
+    const contactIds = pending.map((p) => p.contact_id).filter(Boolean) as string[]
+    const [{ data: sup }, { data: out }] = await Promise.all([
+      supabase.from('suppression_list').select('phone_number').eq('user_id', campaign.user_id).in('phone_number', phones),
+      contactIds.length
+        ? supabase.from('contacts').select('id').eq('user_id', campaign.user_id).eq('opted_out', true).in('id', contactIds)
+        : Promise.resolve({ data: [] as { id: string }[] }),
+    ])
+    const supPhones = new Set((sup ?? []).map((r) => r.phone_number))
+    const outIds = new Set((out ?? []).map((r) => r.id))
+    const skip = pending.filter((p) => supPhones.has(p.phone_number) || (p.contact_id && outIds.has(p.contact_id))).map((p) => p.id)
+    if (skip.length) {
+      await supabase.from('campaign_recipients').update({ status: 'skipped_suppressed' }).in('id', skip).eq('status', 'pending')
+      const skipSet = new Set(skip)
+      for (let i = pending.length - 1; i >= 0; i--) if (skipSet.has(pending[i]!.id)) pending.splice(i, 1)
+    }
+  }
+  if (pending.length === 0) {
+    return NextResponse.json({ continue: false, done: true, recipients: [], message: 'No recipients left to send.' })
   }
 
   // Claim only rows that are still 'pending' at the moment of the update, and

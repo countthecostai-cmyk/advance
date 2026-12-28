@@ -18,9 +18,15 @@ async function build(userId: string, reset: boolean) {
     await admin.from('profiles').update({ schedule_nonce: nonce } as never).eq('id', userId)
   }
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$/, '')
+  let recent: string[] = []
+  if (!reset) {
+    const { data: u } = await admin.auth.admin.getUserById(userId)
+    recent = ((u?.user?.app_metadata as { schedule_checks?: string[] } | undefined)?.schedule_checks ?? []).slice(-40)
+  }
   return {
     url: `${appUrl}/api/shortcut/due/${createScheduleToken(userId, nonce)}`,
     last_checked_at: reset ? null : row.schedule_last_checked_at,
+    recent_checks: recent,
   }
 }
 

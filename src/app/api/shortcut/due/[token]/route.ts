@@ -31,6 +31,18 @@ export async function GET(_request: Request, { params }: { params: { token: stri
 
   await admin.from('profiles').update({ schedule_last_checked_at: new Date().toISOString() } as never).eq('id', p.id)
 
+  // Keep the last few check-in times so the app can learn when this phone really
+  // checks and show honest send times. Best effort; never blocks the check.
+  try {
+    const { data: u } = await admin.auth.admin.getUserById(p.id)
+    const prev = ((u?.user?.app_metadata as { schedule_checks?: string[] } | undefined)?.schedule_checks ?? []).slice(-39)
+    await admin.auth.admin.updateUserById(p.id, {
+      app_metadata: { ...(u?.user?.app_metadata ?? {}), schedule_checks: [...prev, new Date().toISOString()] },
+    })
+  } catch {
+    /* ignore */
+  }
+
   const { data: due } = await admin
     .from('campaigns')
     .select('*')
