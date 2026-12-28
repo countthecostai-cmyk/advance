@@ -32,7 +32,7 @@ export default async function HomePage() {
     <div className="px-4 pt-4">
       <p className="mono-label text-[10px] text-brand-600">Mission status — active</p>
       <h1 className="font-display mt-0.5 text-3xl font-bold uppercase tracking-wide text-ink-900">
-        {profile?.display_name || 'Andre'}
+        {profile?.display_name || 'Welcome'}
       </h1>
       <p className="mb-4 mt-1 text-sm text-ink-400">Messages send from your own iPhone number via Apple Messages.</p>
 

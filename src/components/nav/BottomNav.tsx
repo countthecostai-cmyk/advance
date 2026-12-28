@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import clsx from 'clsx'
 import { HomeIcon, ContactsIcon, AdvanceIcon, GroupsIcon, SettingsIcon } from '@/components/ui/Icons'
 
@@ -15,16 +16,22 @@ const items = [
 
 export function BottomNav() {
   const pathname = usePathname()
+  // Light up the tapped tab right away, before the next screen has finished loading.
+  const [pending, setPending] = useState<string | null>(null)
+  useEffect(() => setPending(null), [pathname])
+  const current = pending ?? pathname
 
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-ink-100/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-lg items-stretch justify-between gap-0.5 px-1.5 py-2">
         {items.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(item.href + '/')
+          const active = current === item.href || current.startsWith(item.href + '/')
           return (
             <Link
               key={item.href}
               href={item.href}
+              prefetch
+              onClick={() => setPending(item.href)}
               className={clsx(
                 'tap-target relative flex flex-1 flex-col items-center justify-center gap-1 py-1.5 text-[9.5px] font-semibold uppercase tracking-wider transition-colors',
                 active ? 'text-brand-600' : 'text-ink-400 active:text-ink-600'

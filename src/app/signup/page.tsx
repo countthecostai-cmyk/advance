@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AdvanceIcon } from '@/components/ui/Icons'
+import { AdvanceMark } from '@/components/brand/AdvanceMark'
+import { BrandLoader } from '@/components/brand/BrandLoader'
 
 // No form. No name, no phone number, no email, no password — landing here
 // IS signing up. An account is created the instant the page loads and the
@@ -43,32 +44,16 @@ export default function SignupPage() {
     start()
   }, [router])
 
+  // Same mark and bar as the app's opening screen, so first launch reads as one smooth animation.
+  if (!error) return <BrandLoader fullScreen />
+
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center gap-4 overflow-hidden bg-ink-50 px-6 text-center safe-top safe-bottom">
-      <div className="pointer-events-none absolute inset-0 bg-auth-glow" aria-hidden />
-
-      <div className="relative flex flex-col items-center gap-4">
-        <div className="cut-corner flex h-16 w-16 items-center justify-center border border-brand-500 bg-black shadow-glow">
-          <AdvanceIcon className="h-7 w-7 text-brand-500" />
-        </div>
-
-        {error ? (
-          <>
-            <p className="max-w-xs text-sm font-medium text-red-400">{error}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="mono-label text-[11px] text-brand-600"
-            >
-              Try again
-            </button>
-          </>
-        ) : (
-          <>
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-ink-300 border-t-brand-500" />
-            <p className="mono-label text-[11px] text-ink-500">Getting you set up…</p>
-          </>
-        )}
-      </div>
+    <div className="relative flex min-h-screen flex-col items-center justify-center gap-4 overflow-hidden bg-[#08090a] px-6 text-center safe-top safe-bottom">
+      <AdvanceMark className="h-16 w-16" />
+      <p className="max-w-xs text-sm font-medium text-red-400">{error}</p>
+      <button onClick={() => window.location.reload()} className="mono-label text-[11px] text-brand-600">
+        Try again
+      </button>
     </div>
   )
 }

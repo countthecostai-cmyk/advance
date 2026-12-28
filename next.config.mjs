@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    // Keep tabs that were just opened or prefetched in the router cache briefly,
+    // so switching back and forth between tabs is instant instead of a fresh server round trip.
+    staleTimes: { dynamic: 30, static: 60 },
+  },
   eslint: {
     ignoreDuringBuilds: false,
   },
