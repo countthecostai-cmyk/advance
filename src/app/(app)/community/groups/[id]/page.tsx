@@ -63,7 +63,7 @@ export default async function CommunityGroupDetailPage({ params }: { params: { i
             {group.meeting_schedule && <span>{group.meeting_schedule}</span>}
             {group.location && <span>{group.location}</span>}
             <span>
-              {members?.length ?? 0} {t.memberNounPlural.toLowerCase()}
+              {members?.length ?? 0} {(members?.length ?? 0) === 1 ? t.memberNoun.toLowerCase() : t.memberNounPlural.toLowerCase()}
             </span>
           </div>
         </div>
@@ -125,8 +125,8 @@ export default async function CommunityGroupDetailPage({ params }: { params: { i
       <Card className="mb-4 divide-y divide-ink-100 p-0">
         {(members ?? []).map((m) => {
           const profile = m.profiles as unknown as { display_name: string | null }
-          const name = profile?.display_name ?? 'Someone'
           const isMe = m.user_id === user.id
+          const name = profile?.display_name || (isMe ? 'You' : 'Someone')
           const canRemove = !isMe && (isOrgAdmin || (!!isLeader && m.role !== 'leader'))
           return (
             <div key={m.user_id} className="flex items-center justify-between gap-3 px-4 py-3">

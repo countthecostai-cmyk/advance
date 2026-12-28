@@ -20,6 +20,7 @@ export async function updateSession(request: NextRequest) {
     path.startsWith('/api/appstore-shots') || // App Store screenshot images (no user data)
     path.startsWith('/api/cron/') || // scheduled jobs; each route checks CRON_SECRET itself
     path.startsWith('/api/opt-out') ||
+    path.startsWith('/api/client-error') || // crash reports, no personal data
     path.startsWith('/api/shortcut') || // authenticated via signed token, not a session
     path.startsWith('/api/contacts/import-shortcut') || // authenticated via personal token, not a session
     path.startsWith('/api/auth/start') || // creates the session itself — called before one exists
