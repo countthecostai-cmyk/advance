@@ -1,13 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { reportActionFailure } from '@/lib/clientErrors'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
 import type { Terminology } from '@/lib/terminology'
 
 export function NewGroupForm({ terminology: t }: { terminology: Terminology }) {
-  const router = useRouter()
   const [name, setName] = useState('')
   const [groupType, setGroupType] = useState(t.groupTypes[0]?.value ?? '')
   const [description, setDescription] = useState('')
@@ -18,8 +17,10 @@ export function NewGroupForm({ terminology: t }: { terminology: Terminology }) {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
     setError(null)
+    try {
     const res = await fetch('/api/community/groups', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -32,13 +33,19 @@ export function NewGroupForm({ terminology: t }: { terminology: Terminology }) {
       }),
     })
     const body = await res.json().catch(() => ({}))
-    setLoading(false)
-    if (!res.ok) {
-      setError(body.error || 'Could not create this')
+    if (!res.ok || !body.group?.id) {
+      setError(body.error || 'Could not create this. Please try again.')
+      reportActionFailure('group.create', res.status)
+      setLoading(false)
       return
     }
-    router.replace(`/community/groups/${body.group.id}`)
-    router.refresh()
+    // A plain page load is the most reliable way into the new group inside the iPhone app.
+    window.location.replace(`/community/groups/${body.group.id}`)
+    } catch (e) {
+      setError('No connection. Check your signal and try again.')
+      reportActionFailure('group.create', 0, e)
+      setLoading(false)
+    }
   }
 
   return (

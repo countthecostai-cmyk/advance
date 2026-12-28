@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { reportActionFailure } from '@/lib/clientErrors'
 
 const SUPPORT_EMAIL = 'countthecostai@gmail.com'
 
@@ -29,15 +30,22 @@ export function MemberActions({
   async function remove() {
     setLoading(true)
     setError(null)
-    const res = await fetch(`/api/community/groups/${groupId}/members/${memberId}`, { method: 'DELETE' })
-    setLoading(false)
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}))
-      setError(body.error || 'Could not remove them. Please try again.')
-      return
+    try {
+      const res = await fetch(`/api/community/groups/${groupId}/members/${memberId}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        setError(body.error || 'Could not remove them. Please try again.')
+        reportActionFailure('group.remove_member', res.status)
+        return
+      }
+      setConfirming(false)
+      router.refresh()
+    } catch (e) {
+      setError('No connection. Check your signal and try again.')
+      reportActionFailure('group.remove_member', 0, e)
+    } finally {
+      setLoading(false)
     }
-    setConfirming(false)
-    router.refresh()
   }
 
   const reportHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(

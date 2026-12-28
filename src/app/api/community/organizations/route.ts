@@ -34,6 +34,19 @@ export async function POST(request: NextRequest) {
   // caller is, and the membership is always for that same user.
   const admin = createServiceRoleSupabase()
 
+  // A double tap (or a retry after a slow network) must not make a second
+  // organization. If this person already runs one, hand that back.
+  const { data: already } = await admin
+    .from('organization_members')
+    .select('organization_id, organizations(*)')
+    .eq('user_id', user.id)
+    .eq('role', 'admin')
+    .limit(1)
+    .maybeSingle()
+  if (already?.organizations) {
+    return NextResponse.json({ organization: already.organizations, existing: true }, { status: 200 })
+  }
+
   const baseSlug = slugify(parsed.data.name)
   let slug = baseSlug
   for (let i = 0; i < 5; i++) {

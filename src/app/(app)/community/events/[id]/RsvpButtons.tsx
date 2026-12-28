@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { reportActionFailure } from '@/lib/clientErrors'
 import clsx from 'clsx'
 
 const OPTIONS: { value: 'going' | 'maybe' | 'not_going'; label: string }[] = [
@@ -16,13 +17,19 @@ export function RsvpButtons({ eventId, currentStatus }: { eventId: string; curre
 
   async function setStatus(status: string) {
     setPending(true)
-    await fetch(`/api/community/events/${eventId}/rsvp`, {
+    try {
+    const res = await fetch(`/api/community/events/${eventId}/rsvp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
     })
-    setPending(false)
+    if (!res.ok) reportActionFailure('event.rsvp', res.status)
     router.refresh()
+    } catch (e) {
+      reportActionFailure('event.rsvp', 0, e)
+    } finally {
+      setPending(false)
+    }
   }
 
   return (

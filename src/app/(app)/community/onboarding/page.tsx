@@ -1,14 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { reportActionFailure } from '@/lib/clientErrors'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { TERMINOLOGY, VERTICAL_ORDER } from '@/lib/terminology'
 import type { Vertical } from '@/lib/types/database.types'
 
 export default function CommunityOnboardingPage() {
-  const router = useRouter()
   const [vertical, setVertical] = useState<Vertical>('church')
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -18,21 +17,28 @@ export default function CommunityOnboardingPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
     setError(null)
-    const res = await fetch('/api/community/organizations', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, vertical }),
-    })
-    setLoading(false)
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}))
-      setError(body.error || 'Could not set this up')
-      return
+    try {
+      const res = await fetch('/api/community/organizations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, vertical }),
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        setError(body.error || 'Could not set this up. Please try again.')
+        reportActionFailure('org.create', res.status)
+        setLoading(false)
+        return
+      }
+      window.location.replace('/community')
+    } catch (e) {
+      setError('No connection. Check your signal and try again.')
+      reportActionFailure('org.create', 0, e)
+      setLoading(false)
     }
-    router.replace('/community')
-    router.refresh()
   }
 
   return (

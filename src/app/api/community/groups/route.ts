@@ -50,7 +50,12 @@ export async function POST(request: NextRequest) {
     .single()
   if (error || !group) return jsonError(error?.message ?? 'Could not create group', 500)
 
-  await supabase.from('group_members').insert({ group_id: group.id, user_id: user.id, role: 'leader' })
+  const { error: leaderError } = await supabase.from('group_members').insert({ group_id: group.id, user_id: user.id, role: 'leader' })
+  if (leaderError) {
+    // Never leave a group behind that its creator can't run.
+    await supabase.from('groups').delete().eq('id', group.id)
+    return jsonError('Could not finish creating this group. Please try again.', 500)
+  }
 
   await logAudit(supabase, {
     userId: user.id,

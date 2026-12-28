@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { reportActionFailure } from '@/lib/clientErrors'
 
 const SUPPORT_EMAIL = 'countthecostai@gmail.com'
 
@@ -20,7 +20,6 @@ export function LeaveOrReport({
   isMember: boolean
   leaveLabel: string
 }) {
-  const router = useRouter()
   const [confirming, setConfirming] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,15 +27,21 @@ export function LeaveOrReport({
   async function leave() {
     setLoading(true)
     setError(null)
-    const res = await fetch(`/api/community/groups/${groupId}/leave`, { method: 'POST' })
-    setLoading(false)
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}))
-      setError(body.error || 'Something went wrong. Please try again.')
-      return
+    try {
+      const res = await fetch(`/api/community/groups/${groupId}/leave`, { method: 'POST' })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        setError(body.error || 'Something went wrong. Please try again.')
+        reportActionFailure('group.leave', res.status)
+        return
+      }
+      window.location.assign('/community')
+    } catch (e) {
+      setError('No connection. Check your signal and try again.')
+      reportActionFailure('group.leave', 0, e)
+    } finally {
+      setLoading(false)
     }
-    router.push('/community')
-    router.refresh()
   }
 
   const reportHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(

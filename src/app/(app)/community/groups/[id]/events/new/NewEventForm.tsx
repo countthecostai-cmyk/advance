@@ -1,13 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { reportActionFailure } from '@/lib/clientErrors'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
 import type { Terminology } from '@/lib/terminology'
 
 export function NewEventForm({ groupId, terminology: t }: { groupId: string; terminology: Terminology }) {
-  const router = useRouter()
   const [title, setTitle] = useState('')
   const [startsAt, setStartsAt] = useState('')
   const [location, setLocation] = useState('')
@@ -17,21 +16,28 @@ export function NewEventForm({ groupId, terminology: t }: { groupId: string; ter
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
     setError(null)
-    const res = await fetch(`/api/community/groups/${groupId}/events`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, starts_at: startsAt, location, description }),
-    })
-    const body = await res.json().catch(() => ({}))
-    setLoading(false)
-    if (!res.ok) {
-      setError(body.error || 'Could not create this')
-      return
+    try {
+      const res = await fetch(`/api/community/groups/${groupId}/events`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, starts_at: startsAt ? new Date(startsAt).toISOString() : startsAt, location, description }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok || !body.event?.id) {
+        setError(body.error || 'Could not create this. Please try again.')
+        reportActionFailure('event.create', res.status)
+        setLoading(false)
+        return
+      }
+      window.location.replace(`/community/events/${body.event.id}`)
+    } catch (e) {
+      setError('No connection. Check your signal and try again.')
+      reportActionFailure('event.create', 0, e)
+      setLoading(false)
     }
-    router.replace(`/community/events/${body.event.id}`)
-    router.refresh()
   }
 
   return (

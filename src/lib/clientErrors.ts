@@ -6,7 +6,7 @@
 export function reportClientError(error: unknown, where: string) {
   try {
     const e = error as { name?: string; message?: string; stack?: string; digest?: string }
-    const scrub = (s: string) => s.replace(/["'“”‘’][^"'“”‘’]{0,200}["'“”‘’]/g, '"…"').replace(/\d{3,}/g, '#').slice(0, 300)
+    const scrub = (s: string) => s.replace(/["'“”‘’][^"'“”‘’]{0,200}["'“”‘’]/g, '"…"').replace(/\d{5,}/g, '#').slice(0, 300)
     const payload = {
       where,
       name: e?.name || 'Error',
@@ -43,4 +43,9 @@ export function reloadOnceForStaleCode() {
   } catch {
     return false
   }
+}
+
+// A button's request failed (no personal data: just which action and the status).
+export function reportActionFailure(action: string, status: number, error?: unknown) {
+  reportClientError({ name: 'ActionFailed', message: `${action} status ${status} ${(error as Error | undefined)?.name || ''}`.trim() }, 'action')
 }

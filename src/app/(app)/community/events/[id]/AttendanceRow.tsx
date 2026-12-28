@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { reportActionFailure } from '@/lib/clientErrors'
 import clsx from 'clsx'
 
 const OPTIONS: { value: 'present' | 'absent' | 'excused'; label: string }[] = [
@@ -26,13 +27,19 @@ export function AttendanceRow({
 
   async function setStatus(status: string) {
     setPending(true)
-    await fetch(`/api/community/events/${eventId}/attendance`, {
+    try {
+    const res = await fetch(`/api/community/events/${eventId}/attendance`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_id: userId, status }),
     })
-    setPending(false)
+    if (!res.ok) reportActionFailure('event.attendance', res.status)
     router.refresh()
+    } catch (e) {
+      reportActionFailure('event.attendance', 0, e)
+    } finally {
+      setPending(false)
+    }
   }
 
   return (

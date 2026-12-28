@@ -19,8 +19,16 @@ export async function POST(request: NextRequest) {
 
   if (groupId) {
     const { data: group } = await supabase.from('groups').select('id, organization_id').eq('id', groupId).maybeSingle()
-    if (!group || group.organization_id !== orgId) return jsonError('Group not found', 404)
-    if (role !== 'admin') {
+    if (!group) return jsonError('Group not found', 404)
+    // Someone can belong to more than one organization; judge by the group's own.
+    const { data: membership } = await supabase
+      .from('organization_members')
+      .select('role')
+      .eq('organization_id', group.organization_id)
+      .eq('user_id', user.id)
+      .maybeSingle()
+    if (!membership) return jsonError('Group not found', 404)
+    if (membership.role !== 'admin') {
       const { data: leader } = await supabase
         .from('group_members')
         .select('role')
@@ -33,7 +41,12 @@ export async function POST(request: NextRequest) {
     return jsonError('Only an admin can invite people to the whole organization', 403)
   }
 
-  const token = createInviteToken(groupId ? { o: orgId, g: groupId } : { o: orgId })
+  let inviteOrg = orgId
+  if (groupId) {
+    const { data: g } = await supabase.from('groups').select('organization_id').eq('id', groupId).maybeSingle()
+    if (g?.organization_id) inviteOrg = g.organization_id
+  }
+  const token = createInviteToken(groupId ? { o: inviteOrg, g: groupId } : { o: orgId })
   const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin
   return NextResponse.json({ url: `${origin.replace(/\/$/, '')}/join/${token}` })
 }

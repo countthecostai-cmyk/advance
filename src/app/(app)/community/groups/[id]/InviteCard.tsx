@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { reportActionFailure } from '@/lib/clientErrors'
 
 export function InviteCard({ groupId, groupName }: { groupId: string; groupName: string }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -14,19 +15,27 @@ export function InviteCard({ groupId, groupName }: { groupId: string; groupName:
     if (url) return url
     setLoading(true)
     setError(null)
-    const res = await fetch('/api/community/invites', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ group_id: groupId }),
-    })
-    const body = await res.json().catch(() => ({}))
-    setLoading(false)
-    if (!res.ok) {
-      setError(body.error || 'Could not create an invite link')
+    try {
+      const res = await fetch('/api/community/invites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ group_id: groupId }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok || !body.url) {
+        setError(body.error || 'Could not create an invite link. Please try again.')
+        reportActionFailure('group.invite', res.status)
+        return null
+      }
+      setUrl(body.url)
+      return body.url as string
+    } catch (e) {
+      setError('No connection. Check your signal and try again.')
+      reportActionFailure('group.invite', 0, e)
       return null
+    } finally {
+      setLoading(false)
     }
-    setUrl(body.url)
-    return body.url as string
   }
 
   async function share() {
@@ -37,8 +46,9 @@ export function InviteCard({ groupId, groupName }: { groupId: string; groupName:
       try {
         await navigator.share({ title: `Join ${groupName}`, text, url: link })
         return
-      } catch {
-        // cancelled or unsupported — fall through to copy
+      } catch (e) {
+        // Cancelled by the person: nothing to do. Anything else: fall through to copy.
+        if ((e as Error)?.name === 'AbortError') return
       }
     }
     await copy(link)

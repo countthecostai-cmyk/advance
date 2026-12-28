@@ -21,10 +21,20 @@ export default async function CommunityGroupDetailPage({ params }: { params: { i
 
   const t = getTerminology((group.organizations as unknown as { vertical: string })?.vertical)
 
-  const { data: members } = await supabase
+  let { data: members } = await supabase
     .from('group_members')
     .select('user_id, role, profiles(id, display_name)')
     .eq('group_id', params.id)
+
+  // Repair a group whose creator was never added as its leader (an older bug),
+  // so they can run it instead of seeing buttons that do nothing.
+  if (group.created_by === user.id && !members?.some((m) => m.user_id === user.id)) {
+    await supabase.from('group_members').insert({ group_id: params.id, user_id: user.id, role: 'leader' })
+    ;({ data: members } = await supabase
+      .from('group_members')
+      .select('user_id, role, profiles(id, display_name)')
+      .eq('group_id', params.id))
+  }
 
   const isMember = members?.some((m) => m.user_id === user.id)
   const isLeader = members?.some((m) => m.user_id === user.id && m.role === 'leader')
