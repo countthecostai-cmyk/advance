@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Teko, IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google'
 import './globals.css'
-import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister'
+import { ServiceWorkerCleanup } from '@/components/ServiceWorkerCleanup'
 import { HideNativeSplash } from '@/components/HideNativeSplash'
 
 const display = Teko({
@@ -67,7 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body>
         {children}
-        <ServiceWorkerRegister />
+        <ServiceWorkerCleanup />
         <HideNativeSplash />
       </body>
     </html>
